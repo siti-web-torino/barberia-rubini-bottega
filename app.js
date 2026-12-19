@@ -69,10 +69,10 @@
  gsap.registerPlugin(ScrollTrigger)
  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)',()=>{
   const defaults={duration:1,ease:'power3.out',clearProps:'transform,opacity,clipPath'}
-  gsap.from('.lead .gem path',{strokeDasharray:1,strokeDashoffset:1,duration:1.35,ease:'power2.inOut'})
-    gsap.from('.lead>*',{...defaults,opacity:0,y:18,stagger:.1})
-    gsap.from('.seal',{...defaults,opacity:0,scale:.7,delay:.35,clearProps:'opacity,scale'})
-    gsap.to('.film>img',{scale:1.09,yPercent:4,scrollTrigger:{trigger:'.intro',start:'top top',end:'bottom top',scrub:true}})
+  if (!document.documentElement.classList.contains('opening')) {
+   gsap.from('.lead>*',{...defaults,opacity:0,y:18,stagger:.1})
+  }
+  gsap.to('.film>img',{scale:1.09,yPercent:4,scrollTrigger:{trigger:'.intro',start:'top top',end:'bottom top',scrub:true}})
   all('.reveal').forEach(el=>{
    const anim={y:22,opacity:0}
    gsap.from(el,{...defaults,...anim,scrollTrigger:{trigger:el,start:'top 96%',once:true}})

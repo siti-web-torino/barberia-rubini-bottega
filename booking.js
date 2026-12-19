@@ -18,7 +18,6 @@
     back: 'M21 12H4m7-7-7 7 7 7',
     prev: 'M15 5l-7 7 7 7',
     next: 'M9 5l7 7-7 7',
-    gem: 'M2 9l5-6h10l5 6-10 12zM2 9h20M12 21 8 9l2-6m2 18 4-12-2-6',
     repeat: 'M4 10a8 8 0 1 1 1 7M4 4v6h6'
   };
   const icon = key => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${path[key]}"/></svg>`;
@@ -58,7 +57,7 @@
   const meta = service => [service.duration, service.price].filter(Boolean).map(escape).join(' · ');
   function choice(action, index, name, subtitle = '', info = '') {
     return `<button class="bk-choice" type="button" data-bk="${action}" data-value="${index}">
-      <span class="bk-n">${index < 0 ? icon('gem') : two(index + 1)}</span>
+      <span class="bk-n">${index < 0 ? '—' : two(index + 1)}</span>
       <span class="bk-name">${escape(name)}${subtitle ? `<span>${escape(subtitle)}</span>` : ''}</span>
       ${info ? `<span class="bk-info">${info}</span>` : ''}
       <span class="bk-go">${icon('forward')}</span>
@@ -132,7 +131,7 @@
   function render(focus = false) {
     const progress = state.step === 'end' ? steps.length : steps.indexOf(state.step) + 1;
     root.innerHTML = `<div class="bk-meta">
-      <span class="bk-demo">${icon('gem')} Demo</span>
+      <span class="bk-demo">Demo</span>
       <span class="bk-notice">Nessun invio di dati o prenotazione reale.</span>
       <span class="bk-progress" aria-label="Passaggio ${progress} di ${steps.length}">${two(progress)} / ${two(steps.length)}</span>
     </div>
