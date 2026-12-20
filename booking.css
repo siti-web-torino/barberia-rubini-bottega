@@ -12,7 +12,7 @@
   max-width: 890px;
   margin-inline: auto;
   padding: clamp(18px, 2.4vw, 32px) var(--bk-gap) var(--bk-gap);
-  scroll-margin-top: 100px;
+  scroll-margin-top: 14px;
   color: var(--bk-ink);
   background: var(--bk-paper);
   font: 400 16px/1.45 var(--body, sans-serif);
@@ -213,3 +213,6 @@
 @media (prefers-reduced-motion: reduce) {
   #booking *, #booking *::before, #booking *::after { transition: none; animation: none; }
 }
+#booking .bk-preference { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: var(--bk-accent); font-weight: 600; }
+#booking .bk-preference button { font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+#booking .bk-preference button:hover { color: var(--bk-ink); }

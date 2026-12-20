@@ -3,8 +3,8 @@
   const root = document.getElementById('booking');
   if (!root) return;
   const { services, team } = window.rubini;
-  const staff = team.filter(person => person.name);
-  const steps = ['service', ...(staff.length ? ['barber'] : []), 'schedule', 'contact', 'review'];
+  const staff = team.map(person => ({ ...person, name: person.name || person.label }));
+  const steps = () => ['service', ...(staff.length && !state.preferred ? ['barber'] : []), 'schedule', 'contact', 'review'];
   const titles = {
     service: 'Scegli il servizio',
     barber: 'Scegli il barbiere',
@@ -28,7 +28,7 @@
   const firstDay = new Date();
   firstDay.setDate(firstDay.getDate() + 1);
   const monthDate = offset => new Date(firstDay.getFullYear(), firstDay.getMonth() + offset, 1);
-  const optionScope = { service: -1, barber: -1, month: 0, date: '', time: '' };
+  const optionScope = { service: -1, barber: -1, preferred: false, month: 0, date: '', time: '' };
   let state = { ...optionScope, step: 'service' };
   let availability = {};
   let loading = false;
@@ -104,8 +104,12 @@
   function contents() {
     const service = services[state.service];
     switch (state.step) {
-      case 'service':
-        return `<div class="bk-list">${services.map((item, index) => choice('service', index, item.name, item.description, meta(item))).join('')}</div>`;
+      case 'service': {
+        const selected = state.preferred
+          ? `<div class="bk-preference"><span>${escape(staff[state.barber].name)}</span><button type="button" data-bk="restart">Cambia barbiere</button></div>`
+          : '';
+        return selected + `<div class="bk-list">${services.map((item, index) => choice('service', index, item.name, item.description, meta(item))).join('')}</div>`;
+      }
       case 'barber':
         return `<div class="bk-list">${choice('barber', -1, 'Prima disponibilità')}${staff.map((item, index) => choice('barber', index, item.name)).join('')}</div>`;
       case 'schedule':
@@ -129,23 +133,28 @@
   }
 
   function render(focus = false) {
-    const progress = state.step === 'end' ? steps.length : steps.indexOf(state.step) + 1;
+    const path = steps();
+    const progress = state.step === 'end' ? path.length : path.indexOf(state.step) + 1;
+    const selected = services[state.service];
+    const summary = selected && ['schedule', 'contact', 'barber'].includes(state.step)
+      ? [escape(selected.name), meta(selected), state.step !== 'barber' && staff[state.barber] ? escape(staff[state.barber].name) : ''].filter(Boolean).join(' · ')
+      : '';
     root.innerHTML = `<div class="bk-meta">
       <span class="bk-demo">Demo</span>
       <span class="bk-notice">Nessun invio di dati o prenotazione reale.</span>
-      <span class="bk-progress" aria-label="Passaggio ${progress} di ${steps.length}">${two(progress)} / ${two(steps.length)}</span>
+      <span class="bk-progress" aria-label="Passaggio ${progress} di ${path.length}">${two(progress)} / ${two(path.length)}</span>
     </div>
-    <div class="bk-bar" aria-hidden="true"><div style="width:${progress / steps.length * 100}%"></div></div>
+    <div class="bk-bar" aria-hidden="true"><div style="width:${progress / path.length * 100}%"></div></div>
     <div class="bk-heading">
       ${state.step !== 'service' && state.step !== 'end' ? `<button type="button" aria-label="Indietro" data-bk="back">${icon('back')}</button>` : ''}
       <h3 tabindex="-1">${titles[state.step]}</h3>
-      ${['schedule', 'contact', 'barber'].includes(state.step) ? `<span class="bk-summary">${escape(services[state.service].name)}</span>` : ''}
+      ${summary ? `<span class="bk-summary">${summary}</span>` : ''}
     </div>
     <div class="bk-stage">${contents()}</div>`;
     if (focus) {
       root.querySelector('h3').focus({ preventScroll: true });
       const rect = root.getBoundingClientRect();
-      if (rect.top < 82 || rect.top > window.innerHeight * .42) root.scrollIntoView({ block: 'start' });
+      if (rect.top < document.querySelector('.mast').offsetHeight || rect.bottom > innerHeight) root.scrollIntoView({ block: 'start' });
     }
   }
   function updateCalendar(target = '') {
@@ -183,12 +192,24 @@
     render(focus);
     if (step === 'schedule') loadMonth();
   }
-  function choose(index, focus) {
+  function choose(index, fromList = false) {
     if (!services[index]) return;
-    state = { ...optionScope, service: index };
-    go(steps[1], focus);
+    const preferred = !fromList && state.preferred;
+    state = { ...optionScope, service: index, preferred, barber: preferred ? state.barber : -1 };
+    go(steps()[1], !fromList);
   }
-  window.selectService = index => choose(index, false);
+  window.selectService = index => choose(index, true);
+  window.selectBarber = index => {
+    if (!staff[index]) return;
+    state = { ...optionScope, barber: index, preferred: true };
+    go('service', false);
+  };
+  document.addEventListener('click', event => {
+    if (state.step === 'end' && event.target.closest('a[href="#prenota"]')) {
+      state = { ...optionScope };
+      go('service', false);
+    }
+  });
 
   root.addEventListener('keydown', event => {
     if (event.target.dataset.bk !== 'date') return;
@@ -211,7 +232,7 @@
     if (!button || button.disabled || sending) return;
     const { bk, value } = button.dataset;
     switch (bk) {
-      case 'service': choose(Number(value), true); break;
+      case 'service': choose(Number(value)); break;
       case 'barber':
         if (state.barber !== Number(value)) state.time = '';
         state.barber = Number(value);
@@ -244,7 +265,11 @@
         break;
       }
       case 'restart': state = { ...optionScope }; go('service'); break;
-      case 'back': go(steps[steps.indexOf(state.step) - 1]); break;
+      case 'back': {
+        const path = steps();
+        go(path[path.indexOf(state.step) - 1]);
+        break;
+      }
     }
   });
   render();
